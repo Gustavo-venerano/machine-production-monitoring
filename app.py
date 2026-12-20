@@ -1,6 +1,5 @@
 
 from pathlib import Path
-from textwrap import dedent
 import unicodedata
 import html
 
@@ -41,7 +40,7 @@ COLORS = {
 
 
 # ==========================================
-# CORES DOS STATUS
+# IDENTIFICAÇÃO DOS STATUS
 # ==========================================
 
 def normalize_text(value):
@@ -92,7 +91,7 @@ def get_status_color(status):
 # ESTILO DA APLICAÇÃO
 # ==========================================
 
-st.markdown("""
+st.html("""
 <style>
 
     .stApp {
@@ -143,11 +142,13 @@ st.markdown("""
     .main-title h1 {
         color: #ffffff !important;
         margin: 0;
+        font-size: 32px;
     }
 
     .main-title p {
         color: #e4f0f5 !important;
         margin-top: 8px;
+        margin-bottom: 0;
     }
 
     div[data-testid="stMetric"] {
@@ -198,7 +199,7 @@ st.markdown("""
     }
 
 </style>
-""", unsafe_allow_html=True)
+""")
 
 
 # ==========================================
@@ -211,15 +212,18 @@ def load_data(file_modified):
 
 
 if not DATA_FILE.exists():
+
     st.error("Arquivo machines.csv não encontrado.")
     st.info("Verifique se ele está dentro da pasta data.")
     st.stop()
 
 
 try:
+
     df = load_data(DATA_FILE.stat().st_mtime)
 
 except Exception as error:
+
     st.error(f"Erro ao carregar os dados: {error}")
     st.stop()
 
@@ -245,10 +249,12 @@ missing_columns = [
 ]
 
 if missing_columns:
+
     st.error(
         "Colunas ausentes no arquivo CSV: "
         + ", ".join(missing_columns)
     )
+
     st.stop()
 
 
@@ -257,6 +263,7 @@ for column in [
     "production_hours",
     "other_hours"
 ]:
+
     df[column] = pd.to_numeric(
         df[column],
         errors="coerce"
@@ -268,6 +275,7 @@ for column in [
     "status",
     "product"
 ]:
+
     df[column] = (
         df[column]
         .fillna("Não informado")
@@ -280,6 +288,7 @@ for column in [
 # ==========================================
 
 def display_machine_name(machine_name):
+
     return str(machine_name).replace(
         "MACHINE",
         "MÁQUINA"
@@ -290,17 +299,12 @@ def display_machine_name(machine_name):
 # CABEÇALHO
 # ==========================================
 
-header_html = dedent("""
+st.html("""
 <div class="main-title">
     <h1>🏭 Monitoramento de Produção</h1>
     <p>Painel de acompanhamento operacional das máquinas</p>
 </div>
 """)
-
-st.markdown(
-    header_html,
-    unsafe_allow_html=True
-)
 
 st.caption(
     "Projeto independente de portfólio com dados fictícios. "
@@ -362,9 +366,11 @@ if search:
 
 
 if filtered_df.empty:
+
     st.warning(
         "Nenhuma máquina encontrada com os filtros selecionados."
     )
+
     st.stop()
 
 
@@ -372,10 +378,7 @@ if filtered_df.empty:
 # INDICADORES GERAIS
 # ==========================================
 
-st.markdown(
-    "<h2>Indicadores gerais</h2>",
-    unsafe_allow_html=True
-)
+st.markdown("## Indicadores gerais")
 
 total_machines = len(filtered_df)
 
@@ -438,10 +441,7 @@ col6.metric(
 
 st.markdown("---")
 
-st.markdown(
-    "<h2>Análise da produção</h2>",
-    unsafe_allow_html=True
-)
+st.markdown("## Análise da produção")
 
 chart1, chart2 = st.columns(2)
 
@@ -591,15 +591,12 @@ with chart2:
 
 st.markdown("---")
 
-st.markdown(
-    "<h2>Acompanhamento individual das máquinas</h2>",
-    unsafe_allow_html=True
-)
+st.markdown("## Acompanhamento individual das máquinas")
 
 
 for _, machine in filtered_df.iterrows():
 
-    # Dados individuais da máquina
+    # Dados individuais
 
     machine_name = display_machine_name(
         machine["machine"]
@@ -613,19 +610,19 @@ for _, machine in filtered_df.iterrows():
 
     last_update = str(machine["last_update"])
 
-    # Cor calculada individualmente
+    # Cor individual do status
 
     status_color = get_status_color(status)
 
-    # Proteção dos textos para HTML
+    # Proteção dos textos HTML
 
     safe_name = html.escape(machine_name)
     safe_product = html.escape(product)
     safe_status = html.escape(status)
 
-    # Cartão individual
+    # Cartão da máquina
 
-    machine_card = dedent(f"""
+    st.html(f"""
     <div class="machine-card"
          style="border-left: 6px solid {status_color};">
 
@@ -644,11 +641,6 @@ for _, machine in filtered_df.iterrows():
 
     </div>
     """)
-
-    st.markdown(
-        machine_card,
-        unsafe_allow_html=True
-    )
 
     # Indicadores individuais
 
