@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from textwrap import dedent
 import unicodedata
 import html
 
@@ -40,7 +41,7 @@ COLORS = {
 
 
 # ==========================================
-# IDENTIFICAÇÃO DOS STATUS
+# CORES DOS STATUS
 # ==========================================
 
 def normalize_text(value):
@@ -210,18 +211,15 @@ def load_data(file_modified):
 
 
 if not DATA_FILE.exists():
-
     st.error("Arquivo machines.csv não encontrado.")
     st.info("Verifique se ele está dentro da pasta data.")
     st.stop()
 
 
 try:
-
     df = load_data(DATA_FILE.stat().st_mtime)
 
 except Exception as error:
-
     st.error(f"Erro ao carregar os dados: {error}")
     st.stop()
 
@@ -247,12 +245,10 @@ missing_columns = [
 ]
 
 if missing_columns:
-
     st.error(
         "Colunas ausentes no arquivo CSV: "
         + ", ".join(missing_columns)
     )
-
     st.stop()
 
 
@@ -261,7 +257,6 @@ for column in [
     "production_hours",
     "other_hours"
 ]:
-
     df[column] = pd.to_numeric(
         df[column],
         errors="coerce"
@@ -273,7 +268,6 @@ for column in [
     "status",
     "product"
 ]:
-
     df[column] = (
         df[column]
         .fillna("Não informado")
@@ -286,7 +280,6 @@ for column in [
 # ==========================================
 
 def display_machine_name(machine_name):
-
     return str(machine_name).replace(
         "MACHINE",
         "MÁQUINA"
@@ -297,16 +290,17 @@ def display_machine_name(machine_name):
 # CABEÇALHO
 # ==========================================
 
-st.markdown("""
+header_html = dedent("""
 <div class="main-title">
-
     <h1>🏭 Monitoramento de Produção</h1>
-
     <p>Painel de acompanhamento operacional das máquinas</p>
-
 </div>
-""", unsafe_allow_html=True)
+""")
 
+st.markdown(
+    header_html,
+    unsafe_allow_html=True
+)
 
 st.caption(
     "Projeto independente de portfólio com dados fictícios. "
@@ -368,11 +362,9 @@ if search:
 
 
 if filtered_df.empty:
-
     st.warning(
         "Nenhuma máquina encontrada com os filtros selecionados."
     )
-
     st.stop()
 
 
@@ -381,10 +373,9 @@ if filtered_df.empty:
 # ==========================================
 
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Indicadores gerais</h2>",
+    "<h2>Indicadores gerais</h2>",
     unsafe_allow_html=True
 )
-
 
 total_machines = len(filtered_df)
 
@@ -448,13 +439,14 @@ col6.metric(
 st.markdown("---")
 
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Análise da produção</h2>",
+    "<h2>Análise da produção</h2>",
     unsafe_allow_html=True
 )
 
-
 chart1, chart2 = st.columns(2)
 
+
+# GRÁFICO DE STATUS
 
 with chart1:
 
@@ -528,6 +520,8 @@ with chart1:
     )
 
 
+# GRÁFICO DE PRODUÇÃO
+
 with chart2:
 
     production_chart = filtered_df.sort_values(
@@ -598,14 +592,15 @@ with chart2:
 st.markdown("---")
 
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Acompanhamento individual das máquinas</h2>",
+    "<h2>Acompanhamento individual das máquinas</h2>",
     unsafe_allow_html=True
 )
 
 
 for _, machine in filtered_df.iterrows():
 
-    # Dados individuais da linha atual
+    # Dados individuais da máquina
+
     machine_name = display_machine_name(
         machine["machine"]
     )
@@ -618,36 +613,44 @@ for _, machine in filtered_df.iterrows():
 
     last_update = str(machine["last_update"])
 
-    # A cor é calculada individualmente para cada máquina
+    # Cor calculada individualmente
+
     status_color = get_status_color(status)
 
-    # Proteção para exibição de texto no HTML
+    # Proteção dos textos para HTML
+
     safe_name = html.escape(machine_name)
     safe_product = html.escape(product)
     safe_status = html.escape(status)
 
-    st.markdown(
-        f"""
-        <div class="machine-card"
-             style="border-left: 6px solid {status_color};">
+    # Cartão individual
 
-            <div class="machine-name">
-                🏭 {safe_name}
-            </div>
+    machine_card = dedent(f"""
+    <div class="machine-card"
+         style="border-left: 6px solid {status_color};">
 
-            <div class="machine-product">
-                Produto: {safe_product}
-            </div>
-
-            <div class="machine-status"
-                 style="color: {status_color} !important;">
-                ● Status: {safe_status}
-            </div>
-
+        <div class="machine-name">
+            🏭 {safe_name}
         </div>
-        """,
+
+        <div class="machine-product">
+            Produto: {safe_product}
+        </div>
+
+        <div class="machine-status"
+             style="color: {status_color} !important;">
+            ● Status: {safe_status}
+        </div>
+
+    </div>
+    """)
+
+    st.markdown(
+        machine_card,
         unsafe_allow_html=True
     )
+
+    # Indicadores individuais
 
     a, b, c, d = st.columns(4)
 
