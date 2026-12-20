@@ -1,6 +1,7 @@
 
 from pathlib import Path
 import unicodedata
+import html
 
 import pandas as pd
 import plotly.express as px
@@ -39,12 +40,13 @@ COLORS = {
 
 
 # ==========================================
-# CORES DOS STATUS
+# IDENTIFICAÇÃO DOS STATUS
 # ==========================================
 
 def normalize_text(value):
     text = str(value).strip().lower()
     text = unicodedata.normalize("NFKD", text)
+
     return "".join(
         char for char in text
         if not unicodedata.combining(char)
@@ -52,34 +54,35 @@ def normalize_text(value):
 
 
 def get_status_color(status):
+
     status = normalize_text(status)
 
     if "manutencao" in status:
         return COLORS["red"]
 
-    if "aguardando" in status:
+    elif "aguardando" in status:
         return COLORS["orange"]
 
-    if "retrabalho" in status:
+    elif "retrabalho" in status:
         return COLORS["purple"]
 
-    if "setup" in status or "preparacao" in status:
+    elif "setup" in status or "preparacao" in status:
         return COLORS["yellow"]
 
-    if "sem planejamento" in status or "sem programacao" in status:
+    elif "sem planejamento" in status or "sem programacao" in status:
         return COLORS["light_blue"]
 
-    if "producao" in status:
-        return COLORS["green"]
-
-    if "terceirizacao" in status:
+    elif "terceirizacao" in status:
         return COLORS["blue"]
 
-    if "entregue" in status:
+    elif "cancelado" in status:
+        return COLORS["red"]
+
+    elif "entregue" in status:
         return COLORS["green"]
 
-    if "cancelado" in status:
-        return COLORS["red"]
+    elif "producao" in status:
+        return COLORS["green"]
 
     return COLORS["gray"]
 
@@ -90,6 +93,7 @@ def get_status_color(status):
 
 st.markdown("""
 <style>
+
     .stApp {
         background-color: #f3f6f9 !important;
         color: #102b46 !important;
@@ -160,7 +164,6 @@ st.markdown("""
 
     .machine-card {
         background: #ffffff;
-        border-left: 6px solid #159b72;
         border-radius: 10px;
         padding: 18px;
         margin-bottom: 10px;
@@ -192,6 +195,7 @@ st.markdown("""
     [data-testid="stExpander"] summary span {
         color: #102b46 !important;
     }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -206,13 +210,18 @@ def load_data(file_modified):
 
 
 if not DATA_FILE.exists():
+
     st.error("Arquivo machines.csv não encontrado.")
     st.info("Verifique se ele está dentro da pasta data.")
     st.stop()
 
+
 try:
+
     df = load_data(DATA_FILE.stat().st_mtime)
+
 except Exception as error:
+
     st.error(f"Erro ao carregar os dados: {error}")
     st.stop()
 
@@ -238,22 +247,33 @@ missing_columns = [
 ]
 
 if missing_columns:
+
     st.error(
         "Colunas ausentes no arquivo CSV: "
         + ", ".join(missing_columns)
     )
+
     st.stop()
+
 
 for column in [
     "parts_produced",
     "production_hours",
     "other_hours"
 ]:
+
     df[column] = pd.to_numeric(
-        df[column], errors="coerce"
+        df[column],
+        errors="coerce"
     ).fillna(0)
 
-for column in ["machine", "status", "product"]:
+
+for column in [
+    "machine",
+    "status",
+    "product"
+]:
+
     df[column] = (
         df[column]
         .fillna("Não informado")
@@ -266,6 +286,7 @@ for column in ["machine", "status", "product"]:
 # ==========================================
 
 def display_machine_name(machine_name):
+
     return str(machine_name).replace(
         "MACHINE",
         "MÁQUINA"
@@ -278,10 +299,14 @@ def display_machine_name(machine_name):
 
 st.markdown("""
 <div class="main-title">
+
     <h1>🏭 Monitoramento de Produção</h1>
+
     <p>Painel de acompanhamento operacional das máquinas</p>
+
 </div>
 """, unsafe_allow_html=True)
+
 
 st.caption(
     "Projeto independente de portfólio com dados fictícios. "
@@ -309,33 +334,45 @@ search = st.sidebar.text_input(
     "Pesquisar máquina ou produto"
 )
 
+
 filtered_df = df[
     df["status"].isin(selected_status)
 ].copy()
 
+
 if search:
+
     machine_search = filtered_df["machine"].apply(
         display_machine_name
     )
 
     filtered_df = filtered_df[
         filtered_df["machine"].str.contains(
-            search, case=False, na=False
+            search,
+            case=False,
+            na=False
         )
         |
         machine_search.str.contains(
-            search, case=False, na=False
+            search,
+            case=False,
+            na=False
         )
         |
         filtered_df["product"].str.contains(
-            search, case=False, na=False
+            search,
+            case=False,
+            na=False
         )
     ]
 
+
 if filtered_df.empty:
+
     st.warning(
         "Nenhuma máquina encontrada com os filtros selecionados."
     )
+
     st.stop()
 
 
@@ -348,27 +385,43 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
 total_machines = len(filtered_df)
 
 production_df = filtered_df[
-    filtered_df["status"].str.contains(
-        "produção", case=False, na=False
+    filtered_df["status"].apply(
+        lambda status: "producao" in normalize_text(status)
     )
 ]
 
 machines_producing = len(production_df)
 
 total_parts = filtered_df["parts_produced"].sum()
+
 production_hours = filtered_df["production_hours"].sum()
+
 other_hours = filtered_df["other_hours"].sum()
 
 machines_stopped = total_machines - machines_producing
 
+
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Máquinas exibidas", total_machines)
-col2.metric("Máquinas em produção", machines_producing)
-col3.metric("Máquinas fora de produção", machines_stopped)
+col1.metric(
+    "Máquinas exibidas",
+    total_machines
+)
+
+col2.metric(
+    "Máquinas em produção",
+    machines_producing
+)
+
+col3.metric(
+    "Máquinas fora de produção",
+    machines_stopped
+)
+
 
 col4, col5, col6 = st.columns(3)
 
@@ -377,8 +430,15 @@ col4.metric(
     f"{total_parts:,.0f}".replace(",", ".")
 )
 
-col5.metric("Horas em produção", f"{production_hours:.1f} h")
-col6.metric("Horas em outros status", f"{other_hours:.1f} h")
+col5.metric(
+    "Horas em produção",
+    f"{production_hours:.1f} h"
+)
+
+col6.metric(
+    "Horas em outros status",
+    f"{other_hours:.1f} h"
+)
 
 
 # ==========================================
@@ -392,7 +452,9 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
 chart1, chart2 = st.columns(2)
+
 
 with chart1:
 
@@ -402,7 +464,10 @@ with chart1:
         .reset_index()
     )
 
-    status_count.columns = ["Status", "Quantidade"]
+    status_count.columns = [
+        "Status",
+        "Quantidade"
+    ]
 
     status_colors = {
         status: get_status_color(status)
@@ -423,16 +488,37 @@ with chart1:
         template="plotly_white",
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(color="#102b46", size=13),
-        title=dict(font=dict(color="#102b46", size=18)),
-        legend=dict(font=dict(color="#102b46")),
-        margin=dict(t=65, b=20, l=20, r=20)
+        font=dict(
+            color="#102b46",
+            size=13
+        ),
+        title=dict(
+            font=dict(
+                color="#102b46",
+                size=18
+            )
+        ),
+        legend=dict(
+            font=dict(color="#102b46")
+        ),
+        margin=dict(
+            t=65,
+            b=20,
+            l=20,
+            r=20
+        )
     )
 
     fig_status.update_traces(
-        textfont=dict(color="#ffffff", size=13),
+        textfont=dict(
+            color="#ffffff",
+            size=13
+        ),
         marker=dict(
-            line=dict(color="#ffffff", width=2)
+            line=dict(
+                color="#ffffff",
+                width=2
+            )
         )
     )
 
@@ -472,8 +558,16 @@ with chart2:
         template="plotly_white",
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(color="#102b46", size=13),
-        title=dict(font=dict(color="#102b46", size=18)),
+        font=dict(
+            color="#102b46",
+            size=13
+        ),
+        title=dict(
+            font=dict(
+                color="#102b46",
+                size=18
+            )
+        ),
         xaxis=dict(
             title_font=dict(color="#102b46"),
             tickfont=dict(color="#102b46"),
@@ -483,7 +577,12 @@ with chart2:
             title_font=dict(color="#102b46"),
             tickfont=dict(color="#102b46")
         ),
-        margin=dict(t=65, b=35, l=20, r=20)
+        margin=dict(
+            t=65,
+            b=35,
+            l=20,
+            r=20
+        )
     )
 
     st.plotly_chart(
@@ -503,34 +602,52 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
 for _, machine in filtered_df.iterrows():
 
+    # Dados individuais da linha atual
     machine_name = display_machine_name(
         machine["machine"]
     )
 
-    status = machine["status"]
+    product = str(machine["product"])
+
+    status = str(machine["status"]).strip()
+
+    operator = str(machine["last_operator"])
+
+    last_update = str(machine["last_update"])
+
+    # A cor é calculada individualmente para cada máquina
     status_color = get_status_color(status)
 
-    st.markdown(f"""
-    <div class="machine-card"
-         style="border-left: 6px solid {status_color};">
+    # Proteção para exibição de texto no HTML
+    safe_name = html.escape(machine_name)
+    safe_product = html.escape(product)
+    safe_status = html.escape(status)
 
-        <div class="machine-name">
-            🏭 {machine_name}
+    st.markdown(
+        f"""
+        <div class="machine-card"
+             style="border-left: 6px solid {status_color};">
+
+            <div class="machine-name">
+                🏭 {safe_name}
+            </div>
+
+            <div class="machine-product">
+                Produto: {safe_product}
+            </div>
+
+            <div class="machine-status"
+                 style="color: {status_color} !important;">
+                ● Status: {safe_status}
+            </div>
+
         </div>
-
-        <div class="machine-product">
-            Produto: {machine['product']}
-        </div>
-
-        <div class="machine-status"
-             style="color: {status_color};">
-            ● Status: {status}
-        </div>
-
-    </div>
-    """, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True
+    )
 
     a, b, c, d = st.columns(4)
 
@@ -551,11 +668,11 @@ for _, machine in filtered_df.iterrows():
 
     d.metric(
         "Último operador",
-        str(machine["last_operator"])
+        operator
     )
 
     st.caption(
-        f"Última atualização: {machine['last_update']}"
+        f"Última atualização: {last_update}"
     )
 
 
@@ -573,16 +690,18 @@ with st.expander("Consultar tabela completa de dados"):
         display_machine_name
     )
 
-    display_df = display_df.rename(columns={
-        "machine": "Máquina",
-        "status": "Status",
-        "product": "Produto",
-        "parts_produced": "Peças produzidas",
-        "production_hours": "Horas em produção",
-        "other_hours": "Horas em outros status",
-        "last_operator": "Último operador",
-        "last_update": "Última atualização"
-    })
+    display_df = display_df.rename(
+        columns={
+            "machine": "Máquina",
+            "status": "Status",
+            "product": "Produto",
+            "parts_produced": "Peças produzidas",
+            "production_hours": "Horas em produção",
+            "other_hours": "Horas em outros status",
+            "last_operator": "Último operador",
+            "last_update": "Última atualização"
+        }
+    )
 
     st.dataframe(
         display_df,
@@ -601,5 +720,3 @@ st.caption(
     "Painel de Monitoramento de Produção | "
     "Projeto independente de demonstração"
 )
-
-
