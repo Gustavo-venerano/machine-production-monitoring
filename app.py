@@ -26,22 +26,53 @@ DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 st.markdown("""
 <style>
+    /* Fundo principal e textos */
     .stApp {
-        background-color: #f3f6f9;
+        background-color: #f3f6f9 !important;
+        color: #102b46 !important;
     }
 
-    h1, h2, h3, h4, p, label {
-        color: #102b46;
+    /* TODOS OS TÍTULOS */
+    .stApp h1,
+    .stApp h2,
+    .stApp h3,
+    .stApp h4,
+    .stApp h5,
+    .stApp h6,
+    .stApp [data-testid="stHeader"] {
+        color: #102b46 !important;
     }
 
+    /* Textos gerais */
+    .stApp p,
+    .stApp label,
+    .stApp [data-testid="stMarkdownContainer"] {
+        color: #18324a !important;
+    }
+
+    /* Menu lateral */
     [data-testid="stSidebar"] {
-        background-color: #102b46;
+        background-color: #102b46 !important;
     }
 
-    [data-testid="stSidebar"] * {
-        color: white !important;
+    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] h2,
+    [data-testid="stSidebar"] h3,
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] span {
+        color: #ffffff !important;
     }
 
+    /* Campos de pesquisa e seleção */
+    .stApp input,
+    .stApp textarea,
+    .stApp [data-baseweb="select"] input {
+        color: #102b46 !important;
+        background-color: #ffffff !important;
+    }
+
+    /* Cabeçalho */
     .main-title {
         background: linear-gradient(100deg, #102b46, #176b87);
         padding: 28px;
@@ -50,7 +81,7 @@ st.markdown("""
     }
 
     .main-title h1 {
-        color: white !important;
+        color: #ffffff !important;
         margin: 0;
     }
 
@@ -59,8 +90,24 @@ st.markdown("""
         margin-top: 8px;
     }
 
+    /* Indicadores */
+    div[data-testid="stMetric"] {
+        background: #ffffff !important;
+        padding: 15px;
+        border-radius: 10px;
+        border-bottom: 3px solid #159b72;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    div[data-testid="stMetric"] label,
+    div[data-testid="stMetric"] [data-testid="stMetricValue"],
+    div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
+        color: #102b46 !important;
+    }
+
+    /* Cartões das máquinas */
     .machine-card {
-        background: white;
+        background: #ffffff;
         border-left: 5px solid #159b72;
         border-radius: 10px;
         padding: 18px;
@@ -85,22 +132,17 @@ st.markdown("""
         margin-top: 8px;
     }
 
-    div[data-testid="stMetric"] {
-        background: white;
-        padding: 15px;
+    /* Expandir tabela */
+    [data-testid="stExpander"] {
+        background-color: #ffffff !important;
         border-radius: 10px;
-        border-bottom: 3px solid #159b72;
     }
 
-    div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary span {
         color: #102b46 !important;
     }
 
-    .stApp input {
-        color: #102b46 !important;
-        background-color: white !important;
-    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -116,7 +158,7 @@ def load_data(file_modified):
 
 if not DATA_FILE.exists():
     st.error("Arquivo machines.csv não encontrado.")
-    st.info("Confira se ele está dentro da pasta data.")
+    st.info("Verifique se ele está dentro da pasta data.")
     st.stop()
 
 try:
@@ -127,7 +169,7 @@ except Exception as error:
 
 
 # ==========================================
-# VALIDAÇÃO
+# VALIDAÇÃO DOS DADOS
 # ==========================================
 
 required_columns = [
@@ -163,7 +205,11 @@ for column in [
     ).fillna(0)
 
 for column in ["machine", "status", "product"]:
-    df[column] = df[column].fillna("Não informado").astype(str)
+    df[column] = (
+        df[column]
+        .fillna("Não informado")
+        .astype(str)
+    )
 
 
 # ==========================================
@@ -224,8 +270,13 @@ if filtered_df.empty:
 
 
 # ==========================================
-# INDICADORES
+# INDICADORES GERAIS
 # ==========================================
+
+st.markdown(
+    "<h2 style='color:#102b46 !important;'>Indicadores gerais</h2>",
+    unsafe_allow_html=True
+)
 
 total_machines = len(filtered_df)
 
@@ -242,8 +293,6 @@ production_hours = filtered_df["production_hours"].sum()
 other_hours = filtered_df["other_hours"].sum()
 
 machines_stopped = total_machines - machines_producing
-
-st.subheader("Indicadores gerais")
 
 col1, col2, col3 = st.columns(3)
 
@@ -263,11 +312,15 @@ col6.metric("Horas em outros status", f"{other_hours:.1f} h")
 
 
 # ==========================================
-# GRÁFICOS
+# ANÁLISE DA PRODUÇÃO
 # ==========================================
 
 st.markdown("---")
-st.subheader("Análise da produção")
+
+st.markdown(
+    "<h2 style='color:#102b46 !important;'>Análise da produção</h2>",
+    unsafe_allow_html=True
+)
 
 chart1, chart2 = st.columns(2)
 
@@ -364,11 +417,15 @@ with chart2:
 
 
 # ==========================================
-# ACOMPANHAMENTO INDIVIDUAL
+# ACOMPANHAMENTO DAS MÁQUINAS
 # ==========================================
 
 st.markdown("---")
-st.subheader("Acompanhamento individual das máquinas")
+
+st.markdown(
+    "<h2 style='color:#102b46 !important;'>Acompanhamento individual das máquinas</h2>",
+    unsafe_allow_html=True
+)
 
 for _, machine in filtered_df.iterrows():
 
@@ -444,6 +501,7 @@ with st.expander("Consultar tabela completa de dados"):
 # ==========================================
 
 st.markdown("---")
+
 st.caption(
     "Painel de Monitoramento de Produção | "
     "Projeto independente de demonstração"
