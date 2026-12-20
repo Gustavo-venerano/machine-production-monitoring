@@ -26,31 +26,25 @@ DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 st.markdown("""
 <style>
-    /* Fundo principal e textos */
     .stApp {
         background-color: #f3f6f9 !important;
         color: #102b46 !important;
     }
 
-    /* TODOS OS TÍTULOS */
     .stApp h1,
     .stApp h2,
     .stApp h3,
     .stApp h4,
     .stApp h5,
-    .stApp h6,
-    .stApp [data-testid="stHeader"] {
+    .stApp h6 {
         color: #102b46 !important;
     }
 
-    /* Textos gerais */
     .stApp p,
-    .stApp label,
-    .stApp [data-testid="stMarkdownContainer"] {
+    .stApp label {
         color: #18324a !important;
     }
 
-    /* Menu lateral */
     [data-testid="stSidebar"] {
         background-color: #102b46 !important;
     }
@@ -64,15 +58,12 @@ st.markdown("""
         color: #ffffff !important;
     }
 
-    /* Campos de pesquisa e seleção */
     .stApp input,
-    .stApp textarea,
-    .stApp [data-baseweb="select"] input {
+    .stApp textarea {
         color: #102b46 !important;
         background-color: #ffffff !important;
     }
 
-    /* Cabeçalho */
     .main-title {
         background: linear-gradient(100deg, #102b46, #176b87);
         padding: 28px;
@@ -90,7 +81,6 @@ st.markdown("""
         margin-top: 8px;
     }
 
-    /* Indicadores */
     div[data-testid="stMetric"] {
         background: #ffffff !important;
         padding: 15px;
@@ -100,12 +90,10 @@ st.markdown("""
     }
 
     div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] [data-testid="stMetricValue"],
-    div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
+    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
         color: #102b46 !important;
     }
 
-    /* Cartões das máquinas */
     .machine-card {
         background: #ffffff;
         border-left: 5px solid #159b72;
@@ -132,7 +120,6 @@ st.markdown("""
         margin-top: 8px;
     }
 
-    /* Expandir tabela */
     [data-testid="stExpander"] {
         background-color: #ffffff !important;
         border-radius: 10px;
@@ -142,7 +129,6 @@ st.markdown("""
     [data-testid="stExpander"] summary span {
         color: #102b46 !important;
     }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -432,7 +418,7 @@ for _, machine in filtered_df.iterrows():
     st.markdown(f"""
     <div class="machine-card">
         <div class="machine-name">
-            🏭 {machine['machine']}
+            🏭 Máquina: {machine['machine']}
         </div>
         <div class="machine-product">
             Produto: {machine['product']}
@@ -506,3 +492,4 @@ st.caption(
     "Painel de Monitoramento de Produção | "
     "Projeto independente de demonstração"
 )
+
