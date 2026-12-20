@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import html
 
 import pandas as pd
 import plotly.express as px
@@ -7,17 +8,14 @@ import streamlit as st
 
 
 # ==========================================
-# CONFIGURAÇÃO
+# CONFIGURAÇÃO DA PÁGINA
 # ==========================================
 
 st.set_page_config(
-    page_title="Monitoramento de Produção",
+    page_title="Monitoramento da Produção",
     page_icon="🏭",
     layout="wide"
 )
-
-BASE_DIR = Path(__file__).resolve().parent
-DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 
 # ==========================================
@@ -27,107 +25,94 @@ DATA_FILE = BASE_DIR / "data" / "machines.csv"
 st.markdown("""
 <style>
     .stApp {
-        background-color: #f3f6f9 !important;
-        color: #102b46 !important;
+        background-color: #f4f7fa;
     }
 
-    .stApp h1,
-    .stApp h2,
-    .stApp h3,
-    .stApp h4,
-    .stApp h5,
-    .stApp h6 {
-        color: #102b46 !important;
+    h1, h2, h3, h4, p, label, span {
+        color: #102b46;
     }
 
-    .stApp p,
-    .stApp label {
-        color: #18324a !important;
-    }
-
-    [data-testid="stSidebar"] {
-        background-color: #102b46 !important;
-    }
-
-    [data-testid="stSidebar"] h1,
-    [data-testid="stSidebar"] h2,
-    [data-testid="stSidebar"] h3,
-    [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] label,
-    [data-testid="stSidebar"] span {
-        color: #ffffff !important;
-    }
-
-    .stApp input,
-    .stApp textarea {
-        color: #102b46 !important;
-        background-color: #ffffff !important;
+    h1 {
+        font-weight: 800 !important;
     }
 
     .main-title {
-        background: linear-gradient(100deg, #102b46, #176b87);
-        padding: 28px;
-        border-radius: 12px;
-        margin-bottom: 20px;
+        color: #102b46;
+        font-size: 32px;
+        font-weight: 800;
+        margin-bottom: 0;
     }
 
-    .main-title h1 {
-        color: #ffffff !important;
-        margin: 0;
+    .subtitle {
+        color: #52677d;
+        font-size: 15px;
+        margin-top: 5px;
     }
 
-    .main-title p {
-        color: #e4f0f5 !important;
-        margin-top: 8px;
-    }
-
-    div[data-testid="stMetric"] {
-        background: #ffffff !important;
-        padding: 15px;
-        border-radius: 10px;
-        border-bottom: 3px solid #159b72;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-
-    div[data-testid="stMetric"] label,
-    div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-        color: #102b46 !important;
+    .section-title {
+        color: #102b46;
+        font-size: 21px;
+        font-weight: 700;
+        margin-top: 25px;
+        margin-bottom: 15px;
     }
 
     .machine-card {
-        background: #ffffff;
-        border-left: 5px solid #159b72;
+        background-color: #ffffff;
+        border-left: 5px solid #087c68;
         border-radius: 10px;
         padding: 18px;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        margin-bottom: 15px;
+        box-shadow: 0 2px 8px rgba(16, 43, 70, 0.08);
     }
 
     .machine-name {
-        color: #102b46 !important;
-        font-size: 20px;
-        font-weight: bold;
+        color: #102b46;
+        font-size: 19px;
+        font-weight: 800;
+        margin-bottom: 12px;
     }
 
-    .machine-product {
-        color: #526779 !important;
-        margin-top: 8px;
+    .machine-info {
+        color: #34495e;
+        font-size: 14px;
+        margin-bottom: 7px;
     }
 
     .machine-status {
-        color: #087b59 !important;
-        font-weight: bold;
-        margin-top: 8px;
+        display: inline-block;
+        background-color: #e5f3ef;
+        color: #087c68;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-weight: 700;
+        font-size: 12px;
+        margin-bottom: 10px;
     }
 
-    [data-testid="stExpander"] {
-        background-color: #ffffff !important;
+    div[data-testid="stMetric"] {
+        background-color: #ffffff;
+        border: 1px solid #e0e7ef;
+        padding: 15px;
         border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(16, 43, 70, 0.05);
     }
 
-    [data-testid="stExpander"] summary,
-    [data-testid="stExpander"] summary span {
+    div[data-testid="stMetricLabel"] {
+        color: #52677d !important;
+    }
+
+    div[data-testid="stMetricValue"] {
         color: #102b46 !important;
+        font-weight: 800;
+    }
+
+    .footer {
+        text-align: center;
+        color: #718096;
+        font-size: 12px;
+        margin-top: 35px;
+        padding: 15px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -137,26 +122,14 @@ st.markdown("""
 # CARREGAMENTO DOS DADOS
 # ==========================================
 
-@st.cache_data
-def load_data(file_modified):
-    return pd.read_csv(DATA_FILE)
-
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 if not DATA_FILE.exists():
-    st.error("Arquivo machines.csv não encontrado.")
-    st.info("Verifique se ele está dentro da pasta data.")
+    st.error("Arquivo machines.csv não encontrado na pasta data.")
     st.stop()
 
-try:
-    df = load_data(DATA_FILE.stat().st_mtime)
-except Exception as error:
-    st.error(f"Erro ao carregar os dados: {error}")
-    st.stop()
-
-
-# ==========================================
-# VALIDAÇÃO DOS DADOS
-# ==========================================
+df = pd.read_csv(DATA_FILE)
 
 required_columns = [
     "machine",
@@ -176,82 +149,108 @@ missing_columns = [
 
 if missing_columns:
     st.error(
-        "Colunas ausentes no arquivo CSV: "
+        "Estão faltando colunas no arquivo CSV: "
         + ", ".join(missing_columns)
     )
     st.stop()
 
-for column in [
-    "parts_produced",
-    "production_hours",
-    "other_hours"
-]:
-    df[column] = pd.to_numeric(
-        df[column], errors="coerce"
-    ).fillna(0)
 
-for column in ["machine", "status", "product"]:
-    df[column] = (
-        df[column]
-        .fillna("Não informado")
-        .astype(str)
-    )
+# ==========================================
+# TRATAMENTO DOS DADOS
+# ==========================================
+
+for column in ["parts_produced", "production_hours", "other_hours"]:
+    df[column] = pd.to_numeric(df[column], errors="coerce").fillna(0)
+
+df["machine"] = df["machine"].astype(str)
+df["status"] = df["status"].fillna("Não informado").astype(str)
+df["product"] = df["product"].fillna("Não informado").astype(str)
+df["last_operator"] = df["last_operator"].fillna("Não informado").astype(str)
+
+df["last_update"] = df["last_update"].fillna("Não informado").astype(str)
 
 
 # ==========================================
 # CABEÇALHO
 # ==========================================
 
-st.markdown("""
-<div class="main-title">
-    <h1>🏭 Monitoramento de Produção</h1>
-    <p>Painel de acompanhamento operacional das máquinas</p>
-</div>
-""", unsafe_allow_html=True)
-
-st.caption(
-    "Projeto independente de portfólio com dados fictícios. "
-    "Identidade visual inspirada em azul e verde. "
-    "Não é um sistema oficial da Wheaton."
+st.markdown(
+    '<div class="main-title">🏭 Monitoramento da Produção</div>',
+    unsafe_allow_html=True
 )
+
+st.markdown(
+    '<div class="subtitle">'
+    'Painel de acompanhamento operacional e indicadores de produção'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+st.divider()
 
 
 # ==========================================
 # FILTROS
 # ==========================================
 
-st.sidebar.title("CONTROLE DE PRODUÇÃO")
-st.sidebar.markdown("---")
-
-statuses = sorted(df["status"].unique().tolist())
-
-selected_status = st.sidebar.multiselect(
-    "Status das máquinas",
-    options=statuses,
-    default=statuses
+st.markdown(
+    '<div class="section-title">Filtros de acompanhamento</div>',
+    unsafe_allow_html=True
 )
 
-search = st.sidebar.text_input(
-    "Pesquisar máquina ou produto"
-)
+col_filter1, col_filter2, col_filter3 = st.columns(3)
 
-filtered_df = df[
-    df["status"].isin(selected_status)
-].copy()
+with col_filter1:
+    status_options = ["Todos"] + sorted(df["status"].unique().tolist())
 
-if search:
+    selected_status = st.selectbox(
+        "Status da máquina",
+        status_options
+    )
+
+with col_filter2:
+    machine_options = ["Todas"] + sorted(df["machine"].unique().tolist())
+
+    selected_machine = st.selectbox(
+        "Máquina",
+        machine_options
+    )
+
+with col_filter3:
+    search_product = st.text_input(
+        "Pesquisar produto",
+        placeholder="Digite o nome do produto..."
+    )
+
+
+# ==========================================
+# APLICAÇÃO DOS FILTROS
+# ==========================================
+
+filtered_df = df.copy()
+
+if selected_status != "Todos":
     filtered_df = filtered_df[
-        filtered_df["machine"].str.contains(
-            search, case=False, na=False
-        )
-        |
+        filtered_df["status"] == selected_status
+    ]
+
+if selected_machine != "Todas":
+    filtered_df = filtered_df[
+        filtered_df["machine"] == selected_machine
+    ]
+
+if search_product:
+    filtered_df = filtered_df[
         filtered_df["product"].str.contains(
-            search, case=False, na=False
+            search_product,
+            case=False,
+            na=False
         )
     ]
 
+
 if filtered_df.empty:
-    st.warning("Nenhuma máquina encontrada com os filtros selecionados.")
+    st.warning("Nenhuma informação encontrada para os filtros selecionados.")
     st.stop()
 
 
@@ -260,96 +259,89 @@ if filtered_df.empty:
 # ==========================================
 
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Indicadores gerais</h2>",
+    '<div class="section-title">Indicadores gerais</div>',
     unsafe_allow_html=True
 )
 
-total_machines = len(filtered_df)
-
-production_df = filtered_df[
-    filtered_df["status"].str.contains(
-        "produção", case=False, na=False
-    )
-]
-
-machines_producing = len(production_df)
+total_machines = filtered_df["machine"].nunique()
 
 total_parts = filtered_df["parts_produced"].sum()
-production_hours = filtered_df["production_hours"].sum()
-other_hours = filtered_df["other_hours"].sum()
 
-machines_stopped = total_machines - machines_producing
+total_production_hours = filtered_df["production_hours"].sum()
 
-col1, col2, col3 = st.columns(3)
+total_other_hours = filtered_df["other_hours"].sum()
 
-col1.metric("Máquinas exibidas", total_machines)
-col2.metric("Máquinas em produção", machines_producing)
-col3.metric("Máquinas fora de produção", machines_stopped)
+machines_in_production = filtered_df[
+    filtered_df["status"].str.contains(
+        "produção|producao|producing",
+        case=False,
+        na=False
+    )
+]["machine"].nunique()
 
-col4, col5, col6 = st.columns(3)
+col1, col2, col3, col4, col5 = st.columns(5)
 
-col4.metric(
+col1.metric(
+    "Máquinas monitoradas",
+    f"{total_machines}"
+)
+
+col2.metric(
+    "Em produção",
+    f"{machines_in_production}"
+)
+
+col3.metric(
     "Peças produzidas",
     f"{total_parts:,.0f}".replace(",", ".")
 )
 
-col5.metric("Horas em produção", f"{production_hours:.1f} h")
-col6.metric("Horas em outros status", f"{other_hours:.1f} h")
+col4.metric(
+    "Horas de produção",
+    f"{total_production_hours:.1f} h"
+)
+
+col5.metric(
+    "Outras horas",
+    f"{total_other_hours:.1f} h"
+)
 
 
 # ==========================================
 # ANÁLISE DA PRODUÇÃO
 # ==========================================
 
-st.markdown("---")
-
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Análise da produção</h2>",
+    '<div class="section-title">Análise da produção</div>',
     unsafe_allow_html=True
 )
 
-chart1, chart2 = st.columns(2)
+chart_col1, chart_col2 = st.columns(2)
 
-with chart1:
 
-    status_count = (
-        filtered_df["status"]
-        .value_counts()
+with chart_col1:
+    status_data = (
+        filtered_df.groupby("status")["machine"]
+        .nunique()
         .reset_index()
     )
 
-    status_count.columns = ["Status", "Quantidade"]
+    status_data.columns = ["Status", "Quantidade"]
 
     fig_status = px.pie(
-        status_count,
+        status_data,
         names="Status",
         values="Quantidade",
-        hole=0.55,
         title="Distribuição das máquinas por status",
-        color_discrete_sequence=[
-            "#159b72",
-            "#176b87",
-            "#f0a43c",
-            "#64748b",
-            "#9b59b6"
-        ]
+        hole=0.45,
+        template="plotly_white"
     )
 
     fig_status.update_layout(
-        template="plotly_white",
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(color="#102b46", size=13),
-        title=dict(font=dict(color="#102b46", size=18)),
-        legend=dict(font=dict(color="#102b46")),
-        margin=dict(t=65, b=20, l=20, r=20)
-    )
-
-    fig_status.update_traces(
-        textfont=dict(color="#ffffff", size=13),
-        marker=dict(
-            line=dict(color="#ffffff", width=2)
-        )
+        font_color="#102b46",
+        legend_title_text="Status"
     )
 
     st.plotly_chart(
@@ -358,42 +350,43 @@ with chart1:
     )
 
 
-with chart2:
+with chart_col2:
+    production_data = (
+        filtered_df.groupby("machine")["parts_produced"]
+        .sum()
+        .reset_index()
+        .sort_values("parts_produced", ascending=False)
+    )
 
-    production_chart = filtered_df.sort_values(
-        "parts_produced",
-        ascending=True
+    production_data["Máquina"] = production_data["machine"].str.replace(
+        "MACHINE",
+        "MÁQUINA",
+        regex=False
     )
 
     fig_production = px.bar(
-        production_chart,
-        x="parts_produced",
-        y="machine",
-        orientation="h",
+        production_data,
+        x="Máquina",
+        y="parts_produced",
         title="Quantidade de peças por máquina",
         labels={
             "parts_produced": "Peças produzidas",
-            "machine": "Máquina"
+            "Máquina": "Máquina"
         },
-        color_discrete_sequence=["#159b72"]
+        template="plotly_white",
+        text_auto=True
+    )
+
+    fig_production.update_traces(
+        marker_color="#087c68"
     )
 
     fig_production.update_layout(
-        template="plotly_white",
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(color="#102b46", size=13),
-        title=dict(font=dict(color="#102b46", size=18)),
-        xaxis=dict(
-            title_font=dict(color="#102b46"),
-            tickfont=dict(color="#102b46"),
-            gridcolor="#e5eaf0"
-        ),
-        yaxis=dict(
-            title_font=dict(color="#102b46"),
-            tickfont=dict(color="#102b46")
-        ),
-        margin=dict(t=65, b=35, l=20, r=20)
+        font_color="#102b46",
+        xaxis_title="Máquina",
+        yaxis_title="Quantidade de peças"
     )
 
     st.plotly_chart(
@@ -403,93 +396,120 @@ with chart2:
 
 
 # ==========================================
-# ACOMPANHAMENTO DAS MÁQUINAS
+# ACOMPANHAMENTO INDIVIDUAL DAS MÁQUINAS
 # ==========================================
 
-st.markdown("---")
-
 st.markdown(
-    "<h2 style='color:#102b46 !important;'>Acompanhamento individual das máquinas</h2>",
+    '<div class="section-title">'
+    'Acompanhamento individual das máquinas'
+    '</div>',
     unsafe_allow_html=True
 )
 
-for _, machine in filtered_df.iterrows():
+machine_columns = st.columns(3)
 
-    st.markdown(f"""
+for index, (_, machine) in enumerate(filtered_df.iterrows()):
+
+    machine_name = str(machine["machine"]).replace(
+        "MACHINE",
+        "MÁQUINA"
+    )
+
+    status = html.escape(str(machine["status"]))
+    product = html.escape(str(machine["product"]))
+    operator = html.escape(str(machine["last_operator"]))
+    last_update = html.escape(str(machine["last_update"]))
+
+    machine_card = f"""
     <div class="machine-card">
+
         <div class="machine-name">
-            🏭 Máquina: {machine['machine']}
+            🏭 {html.escape(machine_name)}
         </div>
-        <div class="machine-product">
-            Produto: {machine['product']}
-        </div>
+
         <div class="machine-status">
-            Status: {machine['status']}
+            {status}
         </div>
+
+        <div class="machine-info">
+            <b>Produto:</b> {product}
+        </div>
+
+        <div class="machine-info">
+            <b>Peças produzidas:</b> {machine["parts_produced"]:,.0f}
+        </div>
+
+        <div class="machine-info">
+            <b>Horas de produção:</b> {machine["production_hours"]:.1f} h
+        </div>
+
+        <div class="machine-info">
+            <b>Outras horas:</b> {machine["other_hours"]:.1f} h
+        </div>
+
+        <div class="machine-info">
+            <b>Último operador:</b> {operator}
+        </div>
+
+        <div class="machine-info">
+            <b>Última atualização:</b> {last_update}
+        </div>
+
     </div>
-    """, unsafe_allow_html=True)
+    """
 
-    a, b, c, d = st.columns(4)
-
-    a.metric(
-        "Peças produzidas",
-        f"{machine['parts_produced']:,.0f}".replace(",", ".")
-    )
-
-    b.metric(
-        "Horas em produção",
-        f"{machine['production_hours']:.1f} h"
-    )
-
-    c.metric(
-        "Horas em outros status",
-        f"{machine['other_hours']:.1f} h"
-    )
-
-    d.metric(
-        "Último operador",
-        str(machine["last_operator"])
-    )
-
-    st.caption(
-        f"Última atualização: {machine['last_update']}"
-    )
+    with machine_columns[index % 3]:
+        st.markdown(
+            machine_card,
+            unsafe_allow_html=True
+        )
 
 
 # ==========================================
-# TABELA DETALHADA
+# TABELA DE DADOS
 # ==========================================
 
-st.markdown("---")
+st.markdown(
+    '<div class="section-title">Tabela de acompanhamento</div>',
+    unsafe_allow_html=True
+)
 
-with st.expander("Consultar tabela completa de dados"):
+table_df = filtered_df.copy()
 
-    display_df = filtered_df.rename(columns={
-        "machine": "Máquina",
-        "status": "Status",
-        "product": "Produto",
-        "parts_produced": "Peças produzidas",
-        "production_hours": "Horas em produção",
-        "other_hours": "Horas em outros status",
-        "last_operator": "Último operador",
-        "last_update": "Última atualização"
-    })
+table_df["machine"] = table_df["machine"].str.replace(
+    "MACHINE",
+    "MÁQUINA",
+    regex=False
+)
 
-    st.dataframe(
-        display_df,
-        use_container_width=True,
-        hide_index=True
-    )
+table_df = table_df.rename(columns={
+    "machine": "Máquina",
+    "status": "Status",
+    "product": "Produto",
+    "parts_produced": "Peças produzidas",
+    "production_hours": "Horas de produção",
+    "other_hours": "Outras horas",
+    "last_operator": "Último operador",
+    "last_update": "Última atualização"
+})
+
+st.dataframe(
+    table_df,
+    use_container_width=True,
+    hide_index=True
+)
 
 
 # ==========================================
 # RODAPÉ
 # ==========================================
 
-st.markdown("---")
-
-st.caption(
-    "Painel de Monitoramento de Produção | "
-    "Projeto independente de demonstração"
-)
+st.markdown("""
+<div class="footer">
+    Projeto independente de portfólio desenvolvido com Python,
+    Streamlit, Pandas e Plotly.<br>
+    Dados fictícios utilizados exclusivamente para demonstração.
+    Não representa um sistema oficial da Wheaton.
+</div>
+""", unsafe_allow_html=True)
 
