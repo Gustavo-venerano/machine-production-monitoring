@@ -5,7 +5,8 @@ import streamlit as st
 
 st.set_page_config(page_title="Machine Production Monitoring", page_icon="🏭", layout="wide")
 
-DATA_FILE = Path(__file__).parent / "data" / "machines.csv"
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 STATUS_COLORS = {
     "PRODUÇÃO": "#16a085",
