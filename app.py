@@ -1,4 +1,13 @@
+from pathlib import Path
+import pandas as pd
+import plotly.express as px
+import streamlit as st
 
+st.set_page_config(
+    page_title="Monitoramento de Produção",
+    page_icon="🏭",
+    layout="wide"
+)
 # GRÁFICOS
 st.markdown("---")
 st.subheader("Análise da produção")
