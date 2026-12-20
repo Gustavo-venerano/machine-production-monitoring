@@ -1,5 +1,6 @@
 
 from pathlib import Path
+import unicodedata
 
 import pandas as pd
 import plotly.express as px
@@ -22,6 +23,69 @@ DATA_FILE = BASE_DIR / "data" / "machines.csv"
 
 # ==========================================
 # IDENTIDADE VISUAL
+# ==========================================
+
+COLORS = {
+    "navy": "#102b46",
+    "blue": "#176b87",
+    "green": "#159b72",
+    "yellow": "#F1C40F",
+    "red": "#E74C3C",
+    "orange": "#E67E22",
+    "purple": "#8E44AD",
+    "light_blue": "#3498DB",
+    "gray": "#64748b"
+}
+
+
+# ==========================================
+# CORES DOS STATUS
+# ==========================================
+
+def normalize_text(value):
+    text = str(value).strip().lower()
+    text = unicodedata.normalize("NFKD", text)
+    return "".join(
+        char for char in text
+        if not unicodedata.combining(char)
+    )
+
+
+def get_status_color(status):
+    status = normalize_text(status)
+
+    if "manutencao" in status:
+        return COLORS["red"]
+
+    if "aguardando" in status:
+        return COLORS["orange"]
+
+    if "retrabalho" in status:
+        return COLORS["purple"]
+
+    if "setup" in status or "preparacao" in status:
+        return COLORS["yellow"]
+
+    if "sem planejamento" in status or "sem programacao" in status:
+        return COLORS["light_blue"]
+
+    if "producao" in status:
+        return COLORS["green"]
+
+    if "terceirizacao" in status:
+        return COLORS["blue"]
+
+    if "entregue" in status:
+        return COLORS["green"]
+
+    if "cancelado" in status:
+        return COLORS["red"]
+
+    return COLORS["gray"]
+
+
+# ==========================================
+# ESTILO DA APLICAÇÃO
 # ==========================================
 
 st.markdown("""
@@ -96,7 +160,7 @@ st.markdown("""
 
     .machine-card {
         background: #ffffff;
-        border-left: 5px solid #159b72;
+        border-left: 6px solid #159b72;
         border-radius: 10px;
         padding: 18px;
         margin-bottom: 10px;
@@ -115,7 +179,6 @@ st.markdown("""
     }
 
     .machine-status {
-        color: #087b59 !important;
         font-weight: bold;
         margin-top: 8px;
     }
@@ -270,7 +333,9 @@ if search:
     ]
 
 if filtered_df.empty:
-    st.warning("Nenhuma máquina encontrada com os filtros selecionados.")
+    st.warning(
+        "Nenhuma máquina encontrada com os filtros selecionados."
+    )
     st.stop()
 
 
@@ -339,19 +404,19 @@ with chart1:
 
     status_count.columns = ["Status", "Quantidade"]
 
+    status_colors = {
+        status: get_status_color(status)
+        for status in status_count["Status"]
+    }
+
     fig_status = px.pie(
         status_count,
         names="Status",
         values="Quantidade",
         hole=0.55,
         title="Distribuição das máquinas por status",
-        color_discrete_sequence=[
-            "#159b72",
-            "#176b87",
-            "#f0a43c",
-            "#64748b",
-            "#9b59b6"
-        ]
+        color="Status",
+        color_discrete_map=status_colors
     )
 
     fig_status.update_layout(
@@ -428,7 +493,7 @@ with chart2:
 
 
 # ==========================================
-# ACOMPANHAMENTO DAS MÁQUINAS
+# ACOMPANHAMENTO INDIVIDUAL DAS MÁQUINAS
 # ==========================================
 
 st.markdown("---")
@@ -444,17 +509,26 @@ for _, machine in filtered_df.iterrows():
         machine["machine"]
     )
 
+    status = machine["status"]
+    status_color = get_status_color(status)
+
     st.markdown(f"""
-    <div class="machine-card">
+    <div class="machine-card"
+         style="border-left: 6px solid {status_color};">
+
         <div class="machine-name">
             🏭 {machine_name}
         </div>
+
         <div class="machine-product">
             Produto: {machine['product']}
         </div>
-        <div class="machine-status">
-            Status: {machine['status']}
+
+        <div class="machine-status"
+             style="color: {status_color};">
+            ● Status: {status}
         </div>
+
     </div>
     """, unsafe_allow_html=True)
 
